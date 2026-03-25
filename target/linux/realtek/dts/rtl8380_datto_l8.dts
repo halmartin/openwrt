@@ -199,13 +199,11 @@
 				label = "log";
 				reg = <0x4a0000 0x100000>;
 			};
-			fwconcat0: partition@5a0000 {
-				label = "runtime";
-				reg = <0x5a0000 0xd30000>;
-			};
-			fwconcat1: partition@12d0000 {
-				label = "runtime2";
-				reg = <0x12d0000 0xd30000>;
+			partition@5a0000 {
+				label = "firmware";
+				reg = <0x5a0000 0x1a60000>;
+				compatible = "openwrt,uimage", "denx,uimage";
+				openwrt,ih-magic = <0x00703400>;
 			};
 		};
 	};

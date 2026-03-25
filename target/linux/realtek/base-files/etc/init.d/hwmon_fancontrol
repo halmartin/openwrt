@@ -150,10 +150,23 @@ linksys_lgs328mpc_v2() {
 
 	# switch to automatic, LUT driven mode
 	echo 2 > "$path_to_hwmon/pwm1_enable"
+)
+
+datto_common() {
+	path_to_hwmon=/sys/class/hwmon/hwmon1
+	# manual PWM control
+	echo 1 > "$path_to_hwmon/pwm1_enable"
+	# max duty cycle
+	echo 255 > "$path_to_hwmon/pwm1"
 }
 
 boot() {
 	case $(board_name) in
+	datto,e8|\
+	datto,e24v3|\
+	datto,e48)
+		datto_common
+		;;
 	plasmacloud,esx28|\
 	plasmacloud,psx28)
 		# Lowest speed at 50 C, full speed at 70 C; critical at 80 C, as

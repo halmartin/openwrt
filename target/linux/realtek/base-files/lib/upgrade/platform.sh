@@ -72,6 +72,18 @@ buffalo_wsr1500ax2s_do_upgrade() {
 	nand_do_upgrade_failed
 }
 
+# Extend OpenWrt over original dual firmware for more overlay space
+datto_fix_mtdparts() {
+	local args
+	args="flashoffset_linux 0x5a0000\n"
+	args="${args}flashoffset_linux2 0x5a0000\n"
+	args="${args}ssize_linux 0x1a60000\n"
+	args="${args}ssize_linux2 0x1a60000"
+	echo -e "$args" | fw_setenv --script -
+	# set boot to first partition
+	fw_setsys bootpartition 0
+}
+
 platform_check_image() {
 	local board=$(board_name)
 
@@ -110,6 +122,14 @@ platform_do_upgrade() {
 		;;
 	draytek,g2282x)
 		draytek_g2282x_set_part_name || return 1
+		;;
+	datto,e8|\
+	datto,l8)
+		datto_fix_mtdparts
+		default_do_upgrade "$1"
+		;;
+	datto,e48)
+		PART_NAME="runtime"
 		default_do_upgrade "$1"
 		;;
 	plasmacloud,esx28|\
