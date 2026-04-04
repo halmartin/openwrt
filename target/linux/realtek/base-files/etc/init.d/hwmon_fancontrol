@@ -163,7 +163,7 @@ datto_common() {
 boot() {
 	case $(board_name) in
 	datto,e8|\
-	datto,e24v3|\
+	datto,e24|\
 	datto,e48)
 		datto_common
 		;;

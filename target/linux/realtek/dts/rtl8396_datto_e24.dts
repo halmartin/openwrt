@@ -6,8 +6,8 @@
 #include <dt-bindings/gpio/gpio.h>
 
 / {
-	compatible = "datto,e24v3", "realtek,rtl8396-soc";
-	model = "Datto E24v3";
+	compatible = "datto,e24", "realtek,rtl8396-soc";
+	model = "Datto E24";
 
 	aliases {
 		led-boot = &led_sys;
