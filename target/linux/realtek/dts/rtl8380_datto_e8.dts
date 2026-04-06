@@ -124,8 +124,8 @@
 	INTERNAL_PHY(15)
 
 	/* External phy RTL8214FC */
-	// EXTERNAL_SFP_PHY_FULL(24, 0)
-	// EXTERNAL_SFP_PHY_FULL(25, 1)
+	PHY_C22(24, 0)
+	PHY_C22(25, 1)
 	/* ERROR (phandle_references): /switchcore@1b000000/mdio-controller/mdio-bus@0/ethernet-phy@26: Reference to non-existent node or label "sfp2 */
 	// EXTERNAL_SFP_PHY_FULL(26, 2)
 	// EXTERNAL_SFP_PHY_FULL(27, 3)
@@ -145,8 +145,8 @@
 		SWITCH_PORT(14, 7, internal)
 		SWITCH_PORT(15, 8, internal)
 
-		// SWITCH_PORT_SDS(24, 9, 0, qsgmii)
-		// SWITCH_PORT_SDS(25, 10, 1, qsgmii)
+		SWITCH_PORT_SDS(24, 9, 0, qsgmii)
+		SWITCH_PORT_SDS(25, 10, 1, qsgmii)
 		// SWITCH_PORT_SDS(26, 11, 2, qsgmii)
 		// SWITCH_PORT_SDS(27, 12, 3, qsgmii)
 

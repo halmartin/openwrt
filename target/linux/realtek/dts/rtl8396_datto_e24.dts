@@ -4,6 +4,7 @@
 
 #include <dt-bindings/input/input.h>
 #include <dt-bindings/gpio/gpio.h>
+#include <dt-bindings/leds/common.h>
 
 / {
 	compatible = "datto,e24", "realtek,rtl8396-soc";
@@ -29,7 +30,31 @@
 
 		led_sys: sys {
 			label = "green:sys";
-			gpios = <&gpio0 0 GPIO_ACTIVE_HIGH>;
+			function = LED_FUNCTION_POWER;
+			color = <LED_COLOR_ID_GREEN>;
+			gpios = <&gpio0 0 GPIO_ACTIVE_LOW>;
+		};
+
+		led_poe_max: led-1 {
+			label = "amber:poe_max";
+			function = LED_FUNCTION_FAULT;
+			color = <LED_COLOR_ID_AMBER>;
+			gpios = <&gpio0 19 GPIO_ACTIVE_LOW>;
+		};
+
+		led_fault: led-2 {
+			label = "amber:fault";
+			function = LED_FUNCTION_FAULT;
+			color = <LED_COLOR_ID_AMBER>;
+			gpios = <&gpio1 2 GPIO_ACTIVE_LOW>;
+		};
+
+		/* low: POE, high: LAN */
+		led_mode: led-3 {
+			label = "green:mode_lan_poe";
+			function = LED_FUNCTION_STATUS;
+			color = <LED_COLOR_ID_GREEN>;
+			gpios = <&gpio1 4 GPIO_ACTIVE_HIGH>;
 		};
 	};
 
@@ -66,6 +91,16 @@
 			reg = <0x4c>;
 		};
 	};
+
+	// fan control testing; doesn't work
+	/*
+	* gpio22 {
+        *        gpio-hog;
+        *        gpios = <&gpio0 22 GPIO_ACTIVE_HIGH>;
+        *        output-high;
+        *        line-name = "gpio22";
+        * };
+	*/
 };
 
 &mdio_aux {
