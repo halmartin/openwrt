@@ -160,12 +160,37 @@ datto_common() {
 	echo 255 > "$path_to_hwmon/pwm1"
 }
 
+datto_e48() {
+	path_to_hwmon=/sys/class/hwmon/hwmon1
+        # disable automatic pwm
+	echo 1 > "$path_to_hwmon/pwm1_enable"
+	# set temperature curve
+	echo 40 > "$path_to_hwmon/pwm1_auto_point1_pwm"
+	echo 10000 > "$path_to_hwmon/pwm1_auto_point1_temp"
+	echo 80 > "$path_to_hwmon/pwm1_auto_point2_pwm"
+	echo 40000 > "$path_to_hwmon/pwm1_auto_point2_temp"
+	echo 120 > "$path_to_hwmon/pwm1_auto_point3_pwm"
+	echo 45000 > "$path_to_hwmon/pwm1_auto_point3_temp"
+	echo 160 > "$path_to_hwmon/pwm1_auto_point4_pwm"
+	echo 50000 > "$path_to_hwmon/pwm1_auto_point4_temp"
+	echo 200 > "$path_to_hwmon/pwm1_auto_point5_pwm"
+	echo 55000 > "$path_to_hwmon/pwm1_auto_point5_temp"
+	echo 255 > "$path_to_hwmon/pwm1_auto_point6_pwm"
+	echo 60000 > "$path_to_hwmon/pwm1_auto_point6_temp"
+	echo 255 > "$path_to_hwmon/pwm1_auto_point7_pwm"
+	echo 255 > "$path_to_hwmon/pwm1_auto_point8_pwm"
+	# automatic PWM control
+	echo 2 > "$path_to_hwmon/pwm1_enable"
+}
+
 boot() {
 	case $(board_name) in
 	datto,e8|\
-	datto,e24|\
-	datto,e48)
+	datto,e24)
 		datto_common
+		;;
+	datto,e48)
+		datto_e48
 		;;
 	plasmacloud,esx28|\
 	plasmacloud,psx28)

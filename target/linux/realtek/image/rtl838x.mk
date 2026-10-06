@@ -118,6 +118,30 @@ define Device/datto_e8
 endef
 TARGET_DEVICES += datto_e8
 
+define Device/edgecore_ecs2100-10p
+  SOC := rtl8380
+  DEVICE_VENDOR := Edgecore
+  DEVICE_MODEL := ECS2100-10P
+  DEVICE_PACKAGES += realtek-poe kmod-hwmon-lm63
+  IMAGE_SIZE := 30720k
+  KERNEL := \
+	kernel-bin | \
+	append-dtb | \
+	rt-compress | \
+	rt-loader | \
+	uImage none | \
+	edgecore-header 01d5
+  KERNEL_INITRAMFS := \
+	kernel-bin | \
+	append-dtb | \
+	rt-compress | \
+	rt-loader | \
+	uImage none | \
+	edgecore-header 01d5
+  SUPPORTED_DEVICES += edgecore,ecs2100-10p
+endef 
+TARGET_DEVICES += edgecore_ecs2100-10p
+
 define Device/engenius_ews2910p-v1
   $(Device/engenius_ews2910p)
   SOC := rtl8380

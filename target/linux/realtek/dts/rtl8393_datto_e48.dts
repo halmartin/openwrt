@@ -80,7 +80,7 @@
 	i2c-gpio-2 {
 		compatible = "i2c-gpio";
 		sda-gpios = <&gpio0 14 (GPIO_ACTIVE_HIGH | GPIO_OPEN_DRAIN)>;
-		scl-gpios = <&gpio0 13 GPIO_ACTIVE_HIGH>;
+		scl-gpios = <&gpio0 13 (GPIO_ACTIVE_HIGH | GPIO_OPEN_DRAIN)>;
 		i2c-gpio,delay-us = <2>;
 		i2c-gpio,scl-open-drain; /* should be replaced by i2c-gpio,scl-has-no-pullup in kernel 6.6 */
 		#address-cells = <1>;
@@ -91,6 +91,36 @@
 			reg = <0x4c>;
 		};
 	};
+
+	/*
+	 * SFP cages. The I2C and GPIO wiring of the cages is unknown, so the
+	 * nodes are disabled. Enable them once the wiring is known and add the
+	 * i2c-bus, los-gpio and mod-def0-gpio properties.
+	 */
+	sfp0: sfp-p49 {
+		compatible = "sff,sfp";
+		status = "disabled";
+	};
+
+	sfp1: sfp-p50 {
+		compatible = "sff,sfp";
+		status = "disabled";
+	};
+
+	sfp2: sfp-p51 {
+		compatible = "sff,sfp";
+		status = "disabled";
+	};
+
+	sfp3: sfp-p52 {
+		compatible = "sff,sfp";
+		status = "disabled";
+	};
+};
+
+&i2c_gpio_1 {
+	scl-gpios = <&gpio0 16 (GPIO_ACTIVE_HIGH | GPIO_OPEN_DRAIN)>;
+	sda-gpios = <&gpio0 15 (GPIO_ACTIVE_HIGH | GPIO_OPEN_DRAIN)>;
 };
 
 &uart1 {
@@ -177,12 +207,10 @@
 	PHY_C22(47,47)
 
 	/* External phy RTL8214FC */
-	/*
-	* EXTERNAL_SFP_PHY_FULL(48, 0)
-	* EXTERNAL_SFP_PHY_FULL(49, 1)
-	* EXTERNAL_SFP_PHY_FULL(50, 2)
-	* EXTERNAL_SFP_PHY_FULL(51, 3)
-	*/
+	PHY_C22_SFP(48, 48, 0)
+	PHY_C22_SFP(49, 49, 1)
+	PHY_C22_SFP(50, 50, 2)
+	PHY_C22_SFP(51, 51, 3)
 };
 
 &switch0 {
@@ -244,12 +272,10 @@
 		SWITCH_PORT(46, 47, qsgmii)
 		SWITCH_PORT(47, 48, qsgmii)
 
-		/*
-		* SWITCH_PORT(48, 49, qsgmii)
-		* SWITCH_PORT(49, 50, qsgmii)
-		* SWITCH_PORT(50, 51, qsgmii)
-		* SWITCH_PORT(51, 52, qsgmii)
-		*/
+		SWITCH_PORT(48, 49, qsgmii)
+		SWITCH_PORT(49, 50, qsgmii)
+		SWITCH_PORT(50, 51, qsgmii)
+		SWITCH_PORT(51, 52, qsgmii)
 
 		/* CPU-Port */
 		port@52 {

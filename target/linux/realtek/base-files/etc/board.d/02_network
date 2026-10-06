@@ -139,6 +139,7 @@ realtek_setup_macs()
 	case $board in
 	datto,l8|\
 	edgecore,ecs2100-52t|\
+	edgecore,ecs2100-10p|\
 	edgecore,ecs4100-12ph|\
 	linksys,lgs310c|\
 	linksys,lgs328c|\
@@ -331,10 +332,16 @@ realtek_setup_poe()
 				lan22 lan21 lan20 lan19 lan18 lan17"
 		;;
 	edgecore,ecs4100-12ph)
+	edgecore,ecs2100-10p)
+		ucidef_set_poe 100 "$(filter_port_list "$lan_list" "lan9 lan10")"
+		;;
+	edgecore,ecs4100-12ph|\
+	netgear,gs110tpp-v1)
 		ucidef_set_poe 130 "$(filter_port_list "$lan_list" "lan9 lan10")"
 		;;
 	datto,l8)
 		ucidef_set_poe 55 "lan5 lan6 lan7 lan8 lan4 lan3 lan2 lan1"
+		;;
 	datto,e8)
 		ucidef_set_poe 150 "$(filter_port_list "$lan_list" "lan9 lan10")"
 		;;

@@ -91,16 +91,6 @@
 			reg = <0x4c>;
 		};
 	};
-
-	// fan control testing; doesn't work
-	/*
-	* gpio22 {
-        *        gpio-hog;
-        *        gpios = <&gpio0 22 GPIO_ACTIVE_HIGH>;
-        *        output-high;
-        *        line-name = "gpio22";
-        * };
-	*/
 };
 
 &mdio_aux {
