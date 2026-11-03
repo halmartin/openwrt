@@ -256,19 +256,24 @@ define Device/fsl_ls1043a-rdb-sdboot
 endef
 TARGET_DEVICES += fsl_ls1043a-rdb-sdboot
 
-define Device/watchguard_firebox-t40
+# Common definition for the WatchGuard Firebox T20/T20-W/T40/T40-W family.
+# NB: T40_ROOTFS_PARTSIZE / T40_BOOTFS_PARTSIZE are shared by all variants and
+# consumed by Build/t40-sdcard.
+define Device/watchguard-firebox-ls1043a
   DEVICE_VENDOR := WatchGuard
-  DEVICE_MODEL := Firebox T40
-  SUPPORTED_DEVICES := watchguard,firebox-t40
-  DEVICE_DTS := fsl-ls1043a-watchguard-firebox-t40
+  FILESYSTEMS := squashfs
   # WatchGuard U-Boot may otherwise pass the DTB to Linux at an unusable in-place address.
   DEVICE_DTS_LOADADDR := 0x90000000
-  FILESYSTEMS := squashfs
   T40_ROOTFS_PARTSIZE := 1024
   T40_BOOTFS_PARTSIZE := 128
-  KERNEL := kernel-bin | gzip | fit gzip $$(DEVICE_DTS_DIR)/$$(DEVICE_DTS).dtb
-  # USB recovery on the T40 needs a real FIT with a separate initrd payload.
-  KERNEL_INITRAMFS := kernel-bin | gzip | fit gzip $$(DEVICE_DTS_DIR)/$$(DEVICE_DTS).dtb with-initrd
+  # NB: must be recursive (=) assignments. This common define is expanded
+  # *before* the per-device `DEVICE_DTS :=` line runs, and an immediate (:=)
+  # assignment would expand $(DEVICE_DTS) too early, picking up the
+  # Device/Default value ($(subst _,-,$(DEVICE_NAME))) instead of the real
+  # fsl-ls1043a-watchguard-firebox-*.dtb name.
+  KERNEL = kernel-bin | gzip | fit gzip $$(DEVICE_DTS_DIR)/$$(DEVICE_DTS).dtb
+  # USB recovery needs a real FIT with a separate initrd payload.
+  KERNEL_INITRAMFS = kernel-bin | gzip | fit gzip $$(DEVICE_DTS_DIR)/$$(DEVICE_DTS).dtb with-initrd
   IMAGES := sysupgrade.bin sdcard.img.gz
   # Sysupgrade only needs the FIT payload; the on-device updater copies it into
   # the existing ext2 SYSA boot partition instead of shipping a full 128 MiB image.
@@ -278,9 +283,51 @@ define Device/watchguard_firebox-t40
     kmod-gpio-button-hotplug \
     kmod-gpio-nxp-74hc164 \
     kmod-leds-gpio \
-    kmod-spi-gpio
+    kmod-spi-gpio \
+    uboot-envtools
+endef
+
+# Extra packages needed by the -W variants.
+define Device/watchguard-firebox-ls1043a-wifi
+  DEVICE_PACKAGES += \
+    ath10k-firmware-qca988x \
+    kmod-ath10k \
+    wpad-basic-mbedtls
+endef
+
+define Device/watchguard_firebox-t20
+  $(Device/watchguard-firebox-ls1043a)
+  DEVICE_MODEL := Firebox T20
+  SUPPORTED_DEVICES := watchguard,firebox-t20
+  DEVICE_DTS := fsl-ls1043a-watchguard-firebox-t20
+endef
+TARGET_DEVICES += watchguard_firebox-t20
+
+define Device/watchguard_firebox-t20-w
+  $(Device/watchguard-firebox-ls1043a)
+  $(Device/watchguard-firebox-ls1043a-wifi)
+  DEVICE_MODEL := Firebox T20-W
+  SUPPORTED_DEVICES := watchguard,firebox-t20-w
+  DEVICE_DTS := fsl-ls1043a-watchguard-firebox-t20-w
+endef
+TARGET_DEVICES += watchguard_firebox-t20-w
+
+define Device/watchguard_firebox-t40
+  $(Device/watchguard-firebox-ls1043a)
+  DEVICE_MODEL := Firebox T40
+  SUPPORTED_DEVICES := watchguard,firebox-t40
+  DEVICE_DTS := fsl-ls1043a-watchguard-firebox-t40
 endef
 TARGET_DEVICES += watchguard_firebox-t40
+
+define Device/watchguard_firebox-t40-w
+  $(Device/watchguard-firebox-ls1043a)
+  $(Device/watchguard-firebox-ls1043a-wifi)
+  DEVICE_MODEL := Firebox T40-W
+  SUPPORTED_DEVICES := watchguard,firebox-t40-w
+  DEVICE_DTS := fsl-ls1043a-watchguard-firebox-t40-w
+endef
+TARGET_DEVICES += watchguard_firebox-t40-w
 
 define Device/fsl_ls1046a-frwy
   DEVICE_VENDOR := NXP

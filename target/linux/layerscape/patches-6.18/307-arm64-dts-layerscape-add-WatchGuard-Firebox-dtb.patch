@@ -1,0 +1,28 @@
+arm64: dts: layerscape: build WatchGuard Firebox T20/T40 dtbs
+
+The WatchGuard Firebox T20/T20-W/T40/T40-W device trees are provided
+out-of-tree under target/linux/layerscape/files/arch/arm64/boot/dts/freescale/
+and are picked up into the kernel build by the normal OpenWrt file overlay.
+Register the resulting dtbs here so they are built.
+
+The T20 variants use an LS1023A SoC that is pin-compatible with the
+LS1043A, so they reuse the LS1043A base tree.
+
+Signed-off-by: Hal Martin <hal.martin@gmail.com>
+---
+ arch/arm64/boot/dts/freescale/Makefile | 4 ++++
+ 1 file changed, 4 insertions(+)
+
+--- a/arch/arm64/boot/dts/freescale/Makefile
++++ b/arch/arm64/boot/dts/freescale/Makefile
+@@ -18,6 +18,10 @@ dtb-$(CONFIG_ARCH_LAYERSCAPE) += fsl-ls1
+ dtb-$(CONFIG_ARCH_LAYERSCAPE) += fsl-ls1028a-rdb.dtb
+ dtb-$(CONFIG_ARCH_LAYERSCAPE) += fsl-ls1043a-qds.dtb
+ dtb-$(CONFIG_ARCH_LAYERSCAPE) += fsl-ls1043a-rdb.dtb
++dtb-$(CONFIG_ARCH_LAYERSCAPE) += fsl-ls1043a-watchguard-firebox-t20.dtb
++dtb-$(CONFIG_ARCH_LAYERSCAPE) += fsl-ls1043a-watchguard-firebox-t20-w.dtb
++dtb-$(CONFIG_ARCH_LAYERSCAPE) += fsl-ls1043a-watchguard-firebox-t40.dtb
++dtb-$(CONFIG_ARCH_LAYERSCAPE) += fsl-ls1043a-watchguard-firebox-t40-w.dtb
+ dtb-$(CONFIG_ARCH_LAYERSCAPE) += fsl-ls1043a-tqmls1043a-mbls10xxa.dtb
+ dtb-$(CONFIG_ARCH_LAYERSCAPE) += fsl-ls1046a-frwy.dtb
+ dtb-$(CONFIG_ARCH_LAYERSCAPE) += fsl-ls1046a-qds.dtb

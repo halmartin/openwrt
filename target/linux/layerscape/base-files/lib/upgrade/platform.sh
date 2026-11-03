@@ -144,7 +144,10 @@ platform_copy_config() {
 	local board=$(board_name)
 
 	case "$board" in
-	watchguard,firebox-t40)
+	watchguard,firebox-t20|\
+	watchguard,firebox-t20-w|\
+	watchguard,firebox-t40|\
+	watchguard,firebox-t40-w)
 		echo "Saving config backup..."
 		[ "$T40_ROOT_DEV" -a "$T40_ROOTFS_BLOCKS" ] || {
 			echo "Unable to determine T40 config destination"
@@ -181,7 +184,10 @@ platform_check_image() {
 	fsl,ls1021a-twr-sdboot | \
 	fsl,ls1028a-rdb | \
 	fsl,ls1028a-rdb-sdboot | \
+	watchguard,firebox-t20 | \
+	watchguard,firebox-t20-w | \
 	watchguard,firebox-t40 | \
+	watchguard,firebox-t40-w | \
 	fsl,ls1043a-rdb | \
 	fsl,ls1043a-rdb-sdboot | \
 	fsl,ls1046a-frwy | \
@@ -213,7 +219,10 @@ platform_do_upgrade() {
 	traverse,ten64)
 		platform_do_upgrade_traverse_slotubi "${1}"
 		;;
-	watchguard,firebox-t40)
+	watchguard,firebox-t20|\
+	watchguard,firebox-t20-w|\
+	watchguard,firebox-t40|\
+	watchguard,firebox-t40-w)
 		platform_do_upgrade_t40 "${1}"
 		;;
 	fsl,ls1012a-frdm | \
