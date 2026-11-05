@@ -1,0 +1,59 @@
+From 3f2c1a9b8e5d4c6f7a0b2d3e4f5a6b7c8d9e0f11 Mon Sep 17 00:00:00 2001
+From: Adtran AD3040 BSP
+Date: Mon, 22 Jun 2026 00:00:00 +0200
+Subject: [PATCH] net: phy: qcom-at803x: add DT-controlled RGMII delay override
+
+Some boards require PHY-side RGMII clock delays that cannot be derived
+from phydev->interface:
+
+ - the bootloader may rewrite phy-connection-type in the FDT before
+   the kernel boots, so the interface the driver sees does not reflect
+   what the board's RGMII traces actually need;
+ - on the Adtran AD3040 (T1023, DTSEC4 mEMAC <-> AR8035) the vendor
+   firmware (3.12, generic PHY driver) never touched the delay
+   registers and the product works with the power-on defaults, while
+   the in-kernel delay logic for interface "rgmii" disables the RX
+   delay and the link then fails with constant FCS errors (FMan FD
+   status FM_FD_ERR_PHYSICAL, 0x00080000).  Live MDIO testing showed
+   the TX delay is mandatory for this board (100% loss with it off).
+
+Add qca,force-rx-delay / qca,force-tx-delay boolean device tree
+properties on the PHY node that force the corresponding delay
+registers (debug reg 0x00 bit 15 / debug reg 0x05 bit 8) on top of
+the standard interface-based configuration.
+
+Signed-off-by: Adtran AD3040 BSP
+---
+ drivers/net/phy/qcom/at803x.c | 20 ++++++++++++++++++++
+ 1 file changed, 20 insertions(+)
+diff --git a/drivers/net/phy/qcom/at803x.c b/drivers/net/phy/qcom/at803x.c
+--- a/drivers/net/phy/qcom/at803x.c
++++ b/drivers/net/phy/qcom/at803x.c
+@@ -506,6 +506,27 @@
+ 	if (ret < 0)
+ 		return ret;
+ 
++	/* Some board designs need PHY-side RGMII clock delays that do
++	 * not follow the standard interface rules above.  In particular
++	 * the bootloader may rewrite phy-connection-type before the
++	 * kernel sees it, so the delays required by the board's RGMII
++	 * traces cannot be derived from phydev->interface.  Force the
++	 * RX and/or TX delay unconditionally when the device tree asks
++	 * for it.
++	 */
++	if (phydev->mdio.dev.of_node &&
++	    of_property_read_bool(phydev->mdio.dev.of_node, "qca,force-rx-delay")) {
++		ret = at803x_enable_rx_delay(phydev);
++		if (ret < 0)
++			return ret;
++	}
++	if (phydev->mdio.dev.of_node &&
++	    of_property_read_bool(phydev->mdio.dev.of_node, "qca,force-tx-delay")) {
++		ret = at803x_enable_tx_delay(phydev);
++		if (ret < 0)
++			return ret;
++	}
++
+ 	ret = at803x_smarteee_config(phydev);
+ 	if (ret < 0)
+ 		return ret;

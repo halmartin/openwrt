@@ -186,9 +186,45 @@
 			};
 		};
 
+		/*
+		 * DPAA PAMU / LIODN fixups.
+		 *
+		 * The vendor U-Boot never completes its LIODN device-tree fixups
+		 * (no fsl,liodn property exists anywhere in the live DT), yet it
+		 * enables the PAMU and builds a PAACT from its own code tables.  It
+		 * only programmed the FMan LIODN *base* (FMDM_PLR = 973) and left
+		 * the per-port offsets (FMBM_SPLIODN, BMI 0x304+) and the QMan
+		 * portal LIODN offsets (QCSP_LIO_CFG) at zero, so the FMan ports
+		 * actually present LIODN 973 + 0 = 0x3cd to the PAMU - while the
+		 * PAACT the U-Boot built only has (stale) entries for 973+88/91
+		 * = 0x425/0x428.  Any frame DMA from an LIODN without a valid
+		 * PAACE is silently dropped by the PAMU: link comes up, RX stays 0.
+		 *
+		 * The kernel's fsl_pamu driver re-builds the PAACT at boot and
+		 * enables an identity PAACE for every fsl,liodn value found in the
+		 * device tree (setup_liodns()).  List the complete set of LIODNs
+		 * the hardware can present:
+		 *
+		 *   0       default/unprogrammed devices (BMan portal, QMan FD
+		 *           offset 0)
+		 *   0x3cd   FMan port base 973, with SPLIODN offsets at 0 (all
+		 *           mEMAC RX/TX ports present this)
+		 *   0x3ce   FMan host LIODN (973+1); also FMan base + QMan
+		 *           portal offset 1 (SDK canonical portal value)
+		 *   0x425-0x428  FMan base 973 + SDK port offsets 88-91 (mEMAC1-4
+		 *           RX ports 0x08-0x0B), in case the per-port offsets are
+		 *           ever programmed
+		 *
+		 * Verify on the running board (values must match the hardware):
+		 *   devmem 0xffe48032c   # FMBM_SPLIODN port 0x0B (DTSEC4), expect 0
+		 *   devmem 0xffe4c2074   # FMDM_PLR[5] low 12 bits, expect 973
+		 */
 		fman@400000 {
+			fsl,liodn = <0x0 0x3cd 0x3ce 0x425 0x426 0x427 0x428>;
+
 			/* TGEC1 (10G) - eth0 */
 			enet0: ethernet@e0000 {
+				fsl,liodn = <0x3cd>;
 				phy-handle = <&tg1_phy>;
 				sleep = <&rcpm 0x80000000>;
 			};
@@ -203,6 +239,7 @@
 
 			/* DTSEC4 (1G) - eth1 */
 			enet3: ethernet@e6000 {
+				fsl,liodn = <0x3cd>;
 				phy-handle = <&dtsec4_phy>;
 				sleep = <&rcpm 0x10000000>;
 			};
@@ -295,13 +332,62 @@
 
 &enet3 {
 	label = "lan2";
-	phy-connection-type = "rgmii";
+	/* AR8035 RGMII: the board is routed for the PHY's internal RX
+	 * data delay.  at803x config_init() programs the PHY delay
+	 * registers from this mode: "rgmii" (or absent) actively
+	 * DISABLES the RX delay (bit15 of debug reg 0x00), so every
+	 * received frame fails CRC and the FMan flags them with FD
+	 * status FM_FD_ERR_PHYSICAL (0x00080000) -> link up, RX=0.
+	 * The vendor firmware (3.12, generic PHY) never touched the
+	 * delay registers, leaving the PHY power-on default (RX delay
+	 * ON, TX delay OFF) == rgmii-rxid.
+	 */
+	phy-connection-type = "rgmii-rxid";
 };
 
 &dtsec4_phy {
 	compatible = "ethernet-phy-ieee802.3-c22";
+
+	/*
+	 * RGMII delays for this MAC<->PHY path must NOT be derived from
+	 * phy-connection-type (the vendor U-Boot rewrites that property to
+	 * "rgmii" at boot, and the at803x driver then clears the RX delay
+	 * and leaves the TX delay off -> constant FCS errors, FM_FD status
+	 * 0x00080000, RX=0 despite link up).
+	 * Live MDIO testing on the board proved: TX delay off -> 100% loss;
+	 * TX delay on -> link works.  The at803x driver patch
+	 * (945-01, generic/backport-6.18) honours these properties and
+	 * forces the delays regardless of the clobbered interface string.
+	 * RX delay is forced to keep the vendor-known-good power-on state
+	 * (RX ON), since RX-off+TX-on was never validated.
+	 */
+	qca,force-rx-delay;
+	qca,force-tx-delay;
 };
 
 &tg1_phy {
 	compatible = "ethernet-phy-ieee802.3-c45";
 };
+
+/*
+ * QMan/BMan LIODNs.  The vendor U-Boot already writes fsl,liodn for these
+ * nodes (they appear in the kernel log as "Adding to iommu group"), so
+ * these static values are a safety net: they keep the image working if
+ * the U-Boot FDT fixup is missing or incomplete.  Values are the
+ * canonical T1023/T1024 ones (u-boot t1024_ids.c): QMan 62, BMan 63,
+ * QMan portal i: DQRR LIODN i+1, frame LIODN 27+i.
+ */
+&qman {
+	fsl,liodn = <62>;
+};
+
+&bman {
+	fsl,liodn = <63>;
+};
+
+&qportal0 { fsl,liodn = <1 27>; };
+&qportal1 { fsl,liodn = <2 28>; };
+&qportal2 { fsl,liodn = <3 29>; };
+&qportal3 { fsl,liodn = <4 30>; };
+&qportal4 { fsl,liodn = <5 31>; };
+&qportal5 { fsl,liodn = <6 32>; };
