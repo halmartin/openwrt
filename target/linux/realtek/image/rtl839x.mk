@@ -48,7 +48,7 @@ define Device/datto_e24
   DEVICE_MODEL := E24
   DEVICE_ALT0_VENDOR := Open Mesh
   DEVICE_ALT0_MODEL := S24v3
-  DEVICE_PACKAGES += realtek-poe kmod-hwmon-lm63
+  DEVICE_PACKAGES += kmod-hwmon-lm63 kmod-pse-realtek-mcu-i2c ethtool-full i2c-tools
   UIMAGE_MAGIC := 0x00702202
   IMAGE_SIZE := 13504k
 endef

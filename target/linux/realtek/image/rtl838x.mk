@@ -111,7 +111,7 @@ define Device/datto_e8
   DEVICE_MODEL := E8
   DEVICE_ALT0_VENDOR := Open Mesh
   DEVICE_ALT0_MODEL := S8
-  DEVICE_PACKAGES += realtek-poe kmod-hwmon-lm63
+  DEVICE_PACKAGES += kmod-hwmon-lm63 kmod-pse-realtek-mcu-i2c ethtool-full i2c-tools
   UIMAGE_MAGIC := 0x00700200
   # UIMAGE_NAME := IMG-00.00.00
   IMAGE_SIZE := 13504k

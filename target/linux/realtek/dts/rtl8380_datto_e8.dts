@@ -80,7 +80,6 @@
 		sda-gpios = <&gpio0 0 (GPIO_ACTIVE_HIGH | GPIO_OPEN_DRAIN)>;
 		scl-gpios = <&gpio0 1 GPIO_ACTIVE_HIGH>;
 		i2c-gpio,delay-us = <2>;
-		i2c-gpio,scl-open-drain; /* should be replaced by i2c-gpio,scl-has-no-pullup in kernel 6.6 */
 		#address-cells = <1>;
 		#size-cells = <0>;
 
