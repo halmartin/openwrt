@@ -83,6 +83,25 @@
 		#address-cells = <1>;
 		#size-cells = <0>;
 
+		pse: ethernet-pse@20 {
+			compatible = "datto,e8-pse", "realtek,pse-mcu-gen1-smbus";
+			reg = <0x20>;
+
+			pse-pis {
+				#address-cells = <1>;
+				#size-cells = <0>;
+
+				PSE_PI(0)
+				PSE_PI(1)
+				PSE_PI(2)
+				PSE_PI(3)
+				PSE_PI(4)
+				PSE_PI(5)
+				PSE_PI(6)
+				PSE_PI(7)
+			};
+		};
+
 		lm63@4c {
 			compatible = "national,lm63";
 			reg = <0x4c>;
@@ -198,3 +217,12 @@
 		};
 	};
 };
+
+&phy0  { pses = <&pse_pi3>; };
+&phy1  { pses = <&pse_pi2>; };
+&phy2  { pses = <&pse_pi1>; };
+&phy3  { pses = <&pse_pi0>; };
+&phy4  { pses = <&pse_pi7>; };
+&phy5  { pses = <&pse_pi6>; };
+&phy6  { pses = <&pse_pi5>; };
+&phy7  { pses = <&pse_pi4>; };

@@ -45,6 +45,7 @@ TARGET_DEVICES += edgecore_ecs4100-12ph
 define Device/datto_e24
   $(Device/uimage-rt-loader)
   SOC := rtl8396
+  DEVICE_VENDOR := Datto
   DEVICE_MODEL := E24
   DEVICE_ALT0_VENDOR := Open Mesh
   DEVICE_ALT0_MODEL := S24v3
@@ -57,6 +58,7 @@ TARGET_DEVICES += datto_e24
 define Device/datto_e48
   $(Device/uimage-rt-loader)
   SOC := rtl8393
+  DEVICE_VENDOR := Datto
   DEVICE_MODEL := E48
   DEVICE_ALT0_VENDOR := Open Mesh
   DEVICE_ALT0_MODEL := S48

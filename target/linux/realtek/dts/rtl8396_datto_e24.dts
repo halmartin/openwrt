@@ -77,16 +77,16 @@
 	};
 
 	/* LM63 */
-	i2c-gpio-0 {
+	i2c0: i2c-gpio-0 {
 		compatible = "i2c-gpio";
 		sda-gpios = <&gpio0 14 (GPIO_ACTIVE_HIGH | GPIO_OPEN_DRAIN)>;
-		scl-gpios = <&gpio0 13 GPIO_ACTIVE_HIGH>;
+		scl-gpios = <&gpio0 13 (GPIO_ACTIVE_HIGH | GPIO_OPEN_DRAIN)>;
 		i2c-gpio,delay-us = <2>;
 		#address-cells = <1>;
 		#size-cells = <0>;
 
 		pse: ethernet-pse@20 {
-			compatible = "openmesh,e24-pse", "realtek,pse-mcu-gen1-smbus";
+			compatible = "datto,e24-pse", "realtek,pse-mcu-gen1-smbus";
 			reg = <0x20>;
 
 			pse-pis {

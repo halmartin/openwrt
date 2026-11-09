@@ -108,6 +108,7 @@ TARGET_DEVICES += datto_l8
 define Device/datto_e8
   $(Device/uimage-rt-loader)
   SOC := rtl8380
+  DEVICE_VENDOR := Datto
   DEVICE_MODEL := E8
   DEVICE_ALT0_VENDOR := Open Mesh
   DEVICE_ALT0_MODEL := S8

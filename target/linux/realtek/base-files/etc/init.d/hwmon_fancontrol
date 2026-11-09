@@ -150,7 +150,7 @@ linksys_lgs328mpc_v2() {
 
 	# switch to automatic, LUT driven mode
 	echo 2 > "$path_to_hwmon/pwm1_enable"
-)
+}
 
 # Open Mesh / Datto E24v3 (RTL8396M), LM63 at 0x4c on the bit-banged i2c-gpio
 # bus it shares with the PoE MCU.
@@ -198,7 +198,7 @@ openmesh_e24_eq() {
 }
 
 openmesh_e24_rd() {
-	timeout 5 i2cget -y -f "$1" "$openmesh_e24_lm63" "$2" 2>/dev/null
+        i2cget -y -f "$1" "$openmesh_e24_lm63" "$2" 2>/dev/null
 }
 
 # Resolve the bus rather than hardcoding 0: adapter numbering depends on probe
@@ -232,7 +232,7 @@ openmesh_e24_wr() {
 	local try=1 got
 
 	while [ "$try" -le 3 ]; do
-		timeout 5 i2cset -y -f "$bus" "$openmesh_e24_lm63" "$reg" "$val" 2>/dev/null
+		i2cset -y -f "$bus" "$openmesh_e24_lm63" "$reg" "$val" 2>/dev/null
 		got="$(openmesh_e24_rd "$bus" "$reg")"
 		openmesh_e24_eq "$got" "$val" && return 0
 		# The vendor pauses ~100 us between attempts. busybox sleep only
@@ -257,9 +257,9 @@ openmesh_e24_fans_full() {
 	# makes 0x4c (PWM value) writable. 0x4d is pinned to the vendor's PFR of
 	# 31 so that 0x3e (= 2 * 31) is exactly 100% duty and in range whatever
 	# state the chip was left in.
-	timeout 5 i2cset -y -f "$bus" "$openmesh_e24_lm63" 0x4a 0x2a 2>/dev/null
-	timeout 5 i2cset -y -f "$bus" "$openmesh_e24_lm63" 0x4d 0x1f 2>/dev/null
-	timeout 5 i2cset -y -f "$bus" "$openmesh_e24_lm63" 0x4c 0x3e 2>/dev/null
+	i2cset -y -f "$bus" "$openmesh_e24_lm63" 0x4a 0x2a 2>/dev/null
+	i2cset -y -f "$bus" "$openmesh_e24_lm63" 0x4d 0x1f 2>/dev/null
+	i2cset -y -f "$bus" "$openmesh_e24_lm63" 0x4c 0x3e 2>/dev/null
 	logger -t hwmon_fancontrol \
 		"E24: LM63 bring-up FAILED - forced manual mode at full PWM"
 }
