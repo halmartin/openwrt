@@ -148,7 +148,8 @@ platform_copy_config() {
 	watchguard,firebox-t20|\
 	watchguard,firebox-t20-w|\
 	watchguard,firebox-t40|\
-	watchguard,firebox-t40-w)
+	watchguard,firebox-t40-w|\
+	watchguard,firebox-t45)
 		echo "Saving config backup..."
 		[ "$T40_ROOT_DEV" -a "$T40_ROOTFS_BLOCKS" ] || {
 			echo "Unable to determine T40 config destination"
@@ -189,6 +190,7 @@ platform_check_image() {
 	watchguard,firebox-t20-w | \
 	watchguard,firebox-t40 | \
 	watchguard,firebox-t40-w | \
+	watchguard,firebox-t45 | \
 	fsl,ls1043a-rdb | \
 	fsl,ls1043a-rdb-sdboot | \
 	fsl,ls1046a-frwy | \
@@ -225,6 +227,9 @@ platform_do_upgrade() {
 	watchguard,firebox-t40|\
 	watchguard,firebox-t40-w)
 		platform_do_upgrade_t40 "${1}"
+		;;
+	watchguard,firebox-t45)
+		platform_do_upgrade_t40 "${1}" kernel_T25_T45_prod.itb
 		;;
 	fsl,ls1012a-frdm | \
 	fsl,ls1012a-rdb | \
