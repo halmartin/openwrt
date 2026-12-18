@@ -1,0 +1,34 @@
+From 3c8e5f9a2b1d4c6e8f0a7b3c5d9e1f2a4b6c8d0e Mon Sep 17 00:00:00 2001
+From: Adtran AD3040 BSP
+Date: Thu, 18 Dec 2026 00:00:00 +0100
+Subject: [PATCH] net: ethernet: freescale: fman: select Lynx PCS for 2500base-x
+
+When the TGEC (FMan mEMAC) is configured for PHY_INTERFACE_MODE_2500BASEX,
+memac_select_pcs() has no case for it and falls through to the default,
+returning NULL.  With no PCS selected, phylink never hands the on-chip Lynx
+PCS to the 2.5G path, so the MAC cannot emit the 2.5G SGI and no link forms.
+
+The Lynx PCS is the same block used for SGMII and is exactly the one that
+programs the 2500base-x SerDes lane: lynx_pcs_link_up_2500basex() sets
+IF_MODE_SPEED(SGMII_SPEED_2500).  It is selected via the "sgmii"
+pcs-handle, so return memac->sgmii_pcs for 2500base-x as well.  This is what
+lets the fixed-link 2.5G path (see the board's adtran-ad3040.dts enet0)
+actually configure the SerDes/PCS and come up.
+
+Signed-off-by: Adtran AD3040 BSP
+---
+ .../net/ethernet/freescale/fman/fman_memac.c     | 1 +
+ 1 file changed, 1 insertion(+)
+diff --git a/drivers/net/ethernet/freescale/fman/fman_memac.c b/drivers/net/ethernet/freescale/fman/fman_memac.c
+--- a/drivers/net/ethernet/freescale/fman/fman_memac.c
++++ b/drivers/net/ethernet/freescale/fman/fman_memac.c
+@@ -665,6 +665,7 @@
+ 	switch (iface) {
+ 	case PHY_INTERFACE_MODE_SGMII:
+ 	case PHY_INTERFACE_MODE_1000BASEX:
++	case PHY_INTERFACE_MODE_2500BASEX:
+ 		return memac->sgmii_pcs;
+ 	case PHY_INTERFACE_MODE_QSGMII:
+ 		return memac->qsgmii_pcs;
+-- 
+2.39.2

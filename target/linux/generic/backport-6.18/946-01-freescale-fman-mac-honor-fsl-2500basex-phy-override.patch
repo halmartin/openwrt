@@ -1,0 +1,69 @@
+From 7c3d5a2e9b1f4c8a0d6e2b4f8a1c5d7e3f9b0a42 Mon Sep 17 00:00:00 2001
+From: Adtran AD3040 BSP
+Date: Thu, 18 Dec 2026 00:00:00 +0100
+Subject: [PATCH] net: ethernet: freescale: fman: honour fsl,2500basex PHY override
+
+The Adtran AD3040 (T1023, FMan) 2.5G port is a TGEC (FMan mEMAC) running
+2500base-x over the on-chip Lynx SerDes to an Aquantia AQR106 c45 PHY.
+
+The vendor U-Boot rewrites the MAC node's "phy-connection-type" property
+to "xgmii" before the kernel boots.  The kernel's FMan MAC driver reads
+that (clobbered) string via of_get_phy_mode() and pins mac_dev->phy_if to
+XGMII/10GBASER, which drives the MAC onto the 10G on-chip PCS / in-band
+autonegotiation path.  That path fails phylink's in-band link validation
+("failed to validate link configuration for in-band status"), so the net
+device is never created and the port never comes up -- even though the
+SerDes/SFI is healthy at 2.5G (U-Boot itself gets a 2.5G link on the same
+port).
+
+This is the same U-Boot FDT clobbering that forced the DTSEC4 1G port onto
+the qca,force-rx-delay / qca,force-tx-delay workaround: the bootloader only
+rewrites the single "phy-connection-type" string and leaves every other
+property intact, so a differently-named property survives to the kernel.
+
+Add an opt-in "fsl,2500basex" boolean property on the MAC node.  When
+present, force mac_dev->phy_if to PHY_INTERFACE_MODE_2500BASEX regardless
+of the clobbered phy-connection-type.  Because mac_dev->phy_if is the
+single value that feeds memac_supports(), memac_select_pcs() (2500base-x
+selects no on-chip PCS, so the AQR106 does the 2.5G SFI AN), the MAC
+supported-interfaces mask and dpaa_eth's phylink_create(), one override at
+this point makes the whole MAC/PCS/phylink stack run as 2500base-x.
+
+No property -> zero behaviour change for any other FMan MAC.
+
+Signed-off-by: Adtran AD3040 BSP
+---
+ .../ethernet/freescale/fman/mac.c | 22 ++++++++++++++++++++++
+ 1 file changed, 22 insertions(+)
+diff --git a/drivers/net/ethernet/freescale/fman/mac.c b/drivers/net/ethernet/freescale/fman/mac.c
+--- a/drivers/net/ethernet/freescale/fman/mac.c
++++ b/drivers/net/ethernet/freescale/fman/mac.c
+@@ -289,6 +289,28 @@
+ 	}
+ 	mac_dev->phy_if = phy_if;
+ 
++	/*
++	 * The Adtran vendor U-Boot rewrites this MAC's "phy-connection-type"
++	 * property to "xgmii" before the kernel boots (the same clobbering that
++	 * forced the DTSEC4 1G port onto the qca,force-rx/tx-delay workaround).
++	 * A live /sys/firmware/devicetree dump of TGEC1 (ethernet@e0000) shows
++	 * phy-connection-type="xgmii" even though the DTS says "2500base-x":
++	 * U-Boot only rewrites that one property and leaves the rest intact.
++	 *
++	 * For the 2.5G AQR106 port the correct interface is 2500base-x: the FMan
++	 * MAC IF_MODE has no 2.5G value (2.5G is a SerDes/SFI rate, not a MAC
++	 * interface), so the clobbered "xgmii"/10GBASER path makes the MAC use
++	 * the 10G on-chip PCS / in-band AN, which fails to validate and never
++	 * gets link.  Honour the fsl,2500basex flag -- which U-Boot does not
++	 * touch -- and force the 2500base-x interface regardless of the
++	 * clobbered phy-connection-type string.
++	 */
++	if (of_property_present(mac_node, "fsl,2500basex")) {
++		mac_dev->phy_if = PHY_INTERFACE_MODE_2500BASEX;
++		dev_info(dev, "fsl,2500basex: forcing 2500base-x interface "
++			 "(ignoring clobbered phy-connection-type)\n");
++	}
++
+ 	params.mac_id		= priv->cell_index;
+ 	params.fm		= (void *)priv->fman;
+ 	params.exception_cb	= mac_exception;

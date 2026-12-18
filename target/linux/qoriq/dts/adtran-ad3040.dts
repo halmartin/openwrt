@@ -6,9 +6,10 @@
  * observed in the vendor (3.12) boot log.
  *
  * Board devices:
- *   - 2x FMAN Ethernet MACs: TGEC1 (ethernet@e0000, XGMII, c45 PHY @ xmdio/2)
- *     and DTSEC4 (ethernet@e6000, RGMII, PHY @ mdio/1).  The other two MACs
- *     (TGEC2 @e2000, TGEC3 @e4000) are not populated and are disabled.
+ *   - 2x FMAN Ethernet MACs: TGEC1 (ethernet@e0000, 2500base-x/2.5G over the
+ *     on-chip Lynx SerDes, c45 AQR106 PHY @ xmdio/2) and DTSEC4 (ethernet@e6000,
+ *     RGMII, PHY @ mdio/1).  The other two MACs (TGEC2 @e2000, TGEC3 @e4000)
+ *     are not populated and are disabled.
  *   - 1x USB 2.0 EHCI host (usb@210000).  The DR controller (usb@211000) has
  *     no valid PHY clock and fails to probe, so it is disabled.
  *   - 3x PCIe root complexes, each with a wireless radio:
@@ -222,10 +223,13 @@
 		fman@400000 {
 			fsl,liodn = <0x0 0x3cd 0x3ce 0x425 0x426 0x427 0x428>;
 
-			/* TGEC1 (10G) - eth0 */
+			/* TGEC1 (2.5G) - eth0.  No phy-handle: this MAC runs a
+			 * fixed-link 2.5G SGI (see &enet0 below); the AQR106 is the
+			 * far-end c45 SerDes PHY detected by the aquantia driver on
+			 * its own (mdio@fd000 / tg1_phy).
+			 */
 			enet0: ethernet@e0000 {
 				fsl,liodn = <0x3cd>;
-				phy-handle = <&tg1_phy>;
 				sleep = <&rcpm 0x80000000>;
 			};
 
@@ -326,8 +330,44 @@
 // or they will be over-written by the include
 &enet0 {
 	label = "lan1";
-	phy-connection-type = "xgmii";
-	pcs-handle-names = "xfi";
+	/*
+	 * 2.5G (AQR106) over the on-chip Lynx SerDes.
+	 *
+	 * The FMan MAC's IF_MODE has no 2.5G value (only 10G/MII/GMII); 2.5G is a
+	 * *SerDes/SFI* rate, not a MAC interface.  The on-chip Lynx PCS is what drives
+	 * the SerDes lane for 2.5G (lynx_pcs_link_up_2500basex() programs
+	 * IF_MODE_SPEED(SGMII_SPEED_2500)); the AQR106 (c45, mdio@fd000) is the
+	 * far-end SerDes PHY, detected and managed by the aquantia driver on its own.
+	 *
+	 * KEY: the mEMAC defaults to *in-band* AN for 2500base-x, but the Lynx
+	 * 2500base-x path refuses in-band AN (lynx_pcs_link_up_2500basex(): "AN not
+	 * supported for 2500BaseX"), so a plain 2500base-x interface never comes up
+	 * (Link detected: no).  A fixed-link forces the phylink OUT of in-band into
+	 * OUTBAND (neg_mode=OUTBAND), which the Lynx path accepts: the MAC presents a
+	 * fixed 2.5G SGI and the AQR106 completes the SerDes/media AN.  Hence the
+	 * fixed-link below (and hence no phy-handle on enet0).
+	 *
+	 * BUT the vendor U-Boot REWRITES this node's "phy-connection-type" TO "xgmii"
+	 * AT BOOT (a live /sys/firmware/devicetree dump shows phy-connection-type=
+	 * "xgmii" even though this DTS says "2500base-x"; only that one string is
+	 * clobbered, all other properties are left intact).  The clobbered "xgmii"
+	 * (-> 10GBASER) would drive the MAC into the 10G on-chip PCS path.  So the
+	 * interface string alone is useless: keep it for documentation, and add the
+	 * surviving fsl,2500basex flag that the FMan MAC driver honours to force the
+	 * 2500base-x interface regardless of the clobbered string.
+	 *
+	 * Patches (generic/backport-6.18): 946-01 (fman/mac.c: honour fsl,2500basex,
+	 * force 2500base-x), 946-02 (fman/fman_memac.c: map 2500base-x -> IF_MODE_10G,
+	 * kill the spurious WARN_ON), 946-03 (fman/fman_memac.c: select the Lynx PCS
+	 * for 2500base-x, otherwise memac_select_pcs() returns NULL and the SerDes
+	 * lane is never configured).
+	 */
+	phy-connection-type = "2500base-x";
+	fsl,2500basex;
+	fixed-link {
+		speed = <2500>;
+		full-duplex;
+	};
 };
 
 &enet3 {

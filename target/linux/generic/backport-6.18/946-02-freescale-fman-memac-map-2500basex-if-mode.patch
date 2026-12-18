@@ -1,0 +1,37 @@
+From 1a9f3c7b5e2d8a40c6f0b3e9d1a5c8f2b7e4a0d6 Mon Sep 17 00:00:00 2001
+From: Adtran AD3040 BSP
+Date: Thu, 18 Dec 2026 00:00:00 +0100
+Subject: [PATCH] net: ethernet: freescale: fman: map 2500base-x IF_MODE
+
+Companion to the fsl,2500basex MAC override: once the TGEC (FMan mEMAC) is
+configured for PHY_INTERFACE_MODE_2500BASEX, memac_if_mode() has no case for
+it and falls through to the default WARN_ON_ONCE(1).
+
+The 2500base-x interface runs the mEMAC in the same 10G interface mode as
+10GBASE-R: 2.5G is a SerDes/SFI rate, not a MAC interface mode, and the IF_MODE
+register only has 10G/MII/GMII values.  The default path already returned the
+correct value (0 == IF_MODE_10G); add the explicit case so the interface is
+handled deliberately and the spurious warning goes away.
+
+Signed-off-by: Adtran AD3040 BSP
+---
+ .../net/ethernet/freescale/fman/fman_memac.c | 8 ++++++++
+ 1 file changed, 8 insertions(+)
+diff --git a/drivers/net/ethernet/freescale/fman/fman_memac.c b/drivers/net/ethernet/freescale/fman/fman_memac.c
+--- a/drivers/net/ethernet/freescale/fman/fman_memac.c
++++ b/drivers/net/ethernet/freescale/fman/fman_memac.c
+@@ -651,6 +651,14 @@
+ 	case PHY_INTERFACE_MODE_1000BASEX:
+ 	case PHY_INTERFACE_MODE_QSGMII:
+ 		return IF_MODE_GMII;
++	/*
++	 * 2500base-x (like 10GBASE-R) runs the FMan mEMAC in 10G interface mode;
++	 * 2.5G is a SerDes/SFI rate, not a MAC interface mode, so it uses the same
++	 * IF_MODE as 10GBASE-R.  Without this case the interface falls through to
++	 * the default WARN_ON_ONCE(1) even though the resulting value (0 ==
++	 * IF_MODE_10G) would be correct.
++	 */
++	case PHY_INTERFACE_MODE_2500BASEX:
+ 	case PHY_INTERFACE_MODE_10GBASER:
+ 		return IF_MODE_10G;
+ 	default:
