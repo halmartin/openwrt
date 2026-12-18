@@ -156,6 +156,28 @@
 					partition@10 {
 						label = "art";
 						reg = <0x01fc0000 0x00040000>;
+						/*
+						 * WiFi MAC addresses, read by ath10k via its "mac-address"
+						 * nvmem cell.  VERIFY the offsets on the board: the "art"
+						 * layout is board/vendor-specific (6 bytes per MAC, shown
+						 * back-to-back below).  If a radio's MAC comes out wrong,
+						 * adjust the matching offset.  (QCA9984/AR9887 *calibration*
+						 * is read by ath10k from the card's own EEPROM over PCIe -
+						 * no nvmem cell is needed unless the cal also lives in flash,
+						 * in which case add "calibration"/"pre-calibration" cells here.)
+						 */
+						compatible = "nvmem-cells";
+						#address-cells = <1>;
+						#size-cells = <1>;
+						wifi0_mac: nvmem-cell@0 {
+							reg = <0x0 0x6>;
+						};
+						wifi1_mac: nvmem-cell@6 {
+							reg = <0x6 0x6>;
+						};
+						wifi2_mac: nvmem-cell@c {
+							reg = <0xc 0x6>;
+						};
 					};
 				};
 			};
@@ -431,3 +453,62 @@
 &qportal3 { fsl,liodn = <4 30>; };
 &qportal4 { fsl,liodn = <5 31>; };
 &qportal5 { fsl,liodn = <6 32>; };
+
+/*
+ * PCIe WiFi (ath10k).
+ *
+ * Each PCIe root complex hosts one wireless radio:
+ *   pci0 (pcie@ffe240000) : QCA9984  (PCI 168c:0046)
+ *   pci1 (pcie@ffe250000) : QCA9984  (PCI 168c:0046)
+ *   pci2 (pcie@ffe260000) : AR9887   (PCI 168c:0050)
+ * All three are driven by the ath10k PCI driver (ath10k_pci_id_table:
+ * QCA9984_1_0_DEVICE_ID 0x0046, QCA9887_1_0_DEVICE_ID 0x0050).  (The two
+ * QCA9984 are the "two wireless cards"; the AR9887 on pci2 is a third
+ * ath10k-supported radio - drop that node if it is not wanted.)
+ *
+ * The T1023 PCIe host (CONFIG_FSL_PCI, arch/powerpc/sysdev/fsl_pci.c) builds
+ * the host bridge with the pcie@ node as its of_node (pcibios_alloc_controller()
+ * -> phb->dn = dev), so the PCI core matches each device to its DTS child by
+ * devfn: of_pci_get_devfn() reads the standard 5-cell PCI reg and takes
+ * devfn = (reg[0]>>8)&0xff.  A radio directly behind the root complex is at
+ * bus 0, dev 0, fn 0 -> reg = <0x0000 0 0 0 0> (the ath79 gl-e750 ath10k
+ * convention).  VERIFY the devfn on the board (lspci / dmesg) and adjust the
+ * reg if a radio actually sits on a different bus/dev/fn.
+ *
+ * The MAC is supplied from the "art" partition (the nvmem cells defined above).
+ *
+ * REQUIRES (NOT built into the current kernel): CONFIG_ATH10K=y (plus
+ * CONFIG_MAC80211 / CONFIG_CFG80211 / CONFIG_NL80211 / CONFIG_ATH and the crypto
+ * ciphers ath10k selects) and the ath10k firmware for QCA9984 / QCA9887
+ * (ath10k-firmware-qca9984 / ath10k-firmware-qca9887 packages).  Without the
+ * driver built, these nodes are inert.
+ */
+&pci0 {
+	status = "okay";
+	wifi@0,0 {
+		compatible = "qcom,ath10k";
+		reg = <0x0000 0 0 0 0>;
+		nvmem-cells = <&wifi0_mac>;
+		nvmem-cell-names = "mac-address";
+	};
+};
+
+&pci1 {
+	status = "okay";
+	wifi@0,0 {
+		compatible = "qcom,ath10k";
+		reg = <0x0000 0 0 0 0>;
+		nvmem-cells = <&wifi1_mac>;
+		nvmem-cell-names = "mac-address";
+	};
+};
+
+&pci2 {
+	status = "okay";
+	wifi@0,0 {
+		compatible = "qcom,ath10k";
+		reg = <0x0000 0 0 0 0>;
+		nvmem-cells = <&wifi2_mac>;
+		nvmem-cell-names = "mac-address";
+	};
+};
