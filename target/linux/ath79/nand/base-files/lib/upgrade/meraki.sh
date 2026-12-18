@@ -14,28 +14,6 @@ meraki_nand_nor_do_upgrade() {
 
 	local upgrade_file="$1"
 
-	local pn
-	local found=""
-	local err
-
-	for pn in "nand_${CI_KERNPART}" "$CI_KERNPART" ; do	# kernel
-		if [ "$(find_mtd_index "$pn")" ] ; then
-			CI_KERNPART="$pn"
-			break
-		fi
-	done
-	for pn in "nand_${CI_UBIPART}" "$CI_UBIPART" ; do	# ubi
-		if [ "$(find_mtd_index "$pn")" ] ; then
-			CI_UBIPART="$pn"
-			break
-		fi
-	done
-	for pn in "nand_${CI_ROOTPART}" "$CI_ROOTPART" ; do	#rootfs
-		if [ "$(find_mtd_index "$pn")" ] ; then
-			CI_ROOTPART="$pn"
-			break
-		fi
-	done
 	>&2 echo "Running NAND upgrade"
 	nand_do_upgrade "$upgrade_file"
 }

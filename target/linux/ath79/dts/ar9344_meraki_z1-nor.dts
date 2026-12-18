@@ -38,7 +38,7 @@
 		led_power_orange: led-0 {
 			function = LED_FUNCTION_POWER;
 			color = <LED_COLOR_ID_ORANGE>;
-			gpios = <&gpio 17 GPIO_ACTIVE_HIGH>;
+			gpios = <&gpio 17 GPIO_ACTIVE_LOW>;
 			default-state = "on";
 			panic-indicator;
 		};
@@ -99,18 +99,16 @@
 	ath9k: wifi@0,0 {
 		compatible = "pci168c,002a";
 		reg = <0x0000 0 0 0 0>;
-		qca,no-eeprom;
-		nvmem-cells = <&macaddr_board_66 3>;
-		nvmem-cell-names = "mac-address";
+		nvmem-cells = <&cal_art_15000>, <&macaddr_board_66 3>;
+		nvmem-cell-names = "calibration", "mac-address";
 	};
 };
 
 &wmac {
 	status = "okay";
-	qca,no-eeprom;
 
-	nvmem-cells = <&macaddr_board_66 2>;
-	nvmem-cell-names = "mac-address";
+	nvmem-cells = <&cal_art_1000>, <&macaddr_board_66 2>;
+	nvmem-cell-names = "calibration", "mac-address";
 };
 
 &nand {
@@ -147,14 +145,76 @@
 &mdio0 {
 	status = "okay";
 
-	phy0: ethernet-phy@0 {
+	phy_port1: ethernet-phy@0 {
 		reg = <0>;
-		phy-mode = "rgmii";
+	};
 
-		qca,ar8327-initvals = <
-			0x04 0x07600000 /* PORT0 PAD MODE CTRL */
-			0x7c 0x0000007e /* PORT0_STATUS */
-			>;
+	phy_port2: ethernet-phy@1 {
+		reg = <1>;
+	};
+
+	phy_port3: ethernet-phy@2 {
+		reg = <2>;
+	};
+
+	phy_port4: ethernet-phy@3 {
+		reg = <3>;
+	};
+
+	phy_port5: ethernet-phy@4 {
+		reg = <4>;
+	};
+
+	ethernet-switch@10 {
+		compatible = "qca,qca8327";
+		reg = <0x10>;
+
+		ports {
+			#address-cells = <1>;
+			#size-cells = <0>;
+
+			port@0 {
+				reg = <0>;
+				label = "cpu";
+				ethernet = <&eth0>;
+				phy-mode = "rgmii-id";
+
+				fixed-link {
+					speed = <1000>;
+					full-duplex;
+				};
+			};
+
+			port@1 {
+				reg = <1>;
+				label = "lan1";
+				phy-handle = <&phy_port1>;
+			};
+
+			port@2 {
+				reg = <2>;
+				label = "lan2";
+				phy-handle = <&phy_port2>;
+			};
+
+			port@3 {
+				reg = <3>;
+				label = "lan3";
+				phy-handle = <&phy_port3>;
+			};
+
+			port@4 {
+				reg = <4>;
+				label = "lan4";
+				phy-handle = <&phy_port4>;
+			};
+
+			port@5 {
+				reg = <5>;
+				label = "wan";
+				phy-handle = <&phy_port5>;
+			};
+		};
 	};
 };
 
@@ -187,8 +247,19 @@
 		spi-max-frequency = <25000000>;
 
 		partitions {
-			partition-uboot-env {
+			compatible = "fixed-partitions";
+			#address-cells = <1>;
+			#size-cells = <1>;
+
+			partition@0 {
+				label = "u-boot";
+				reg = <0x0 0x20000>;
+				read-only;
+			};
+
+			partition@20000 {
 				label = "u-boot-env";
+				reg = <0x20000 0x10000>;
 
 				nvmem-layout {
 					compatible = "u-boot,env";
@@ -199,8 +270,9 @@
 				};
 			};
 
-			partition-board-config {
+			partition@30000 {
 				label = "board-config";
+				reg = <0x30000 0x10000>;
 
 				nvmem-layout {
 					compatible = "fixed-layout";
@@ -214,26 +286,28 @@
 				};
 			};
 
-			partition-art {
+			partition@40000 {
 				label = "art";
+				reg = <0x40000 0x20000>;
 
 				nvmem-layout {
 					compatible = "fixed-layout";
 					#address-cells = <1>;
 					#size-cells = <1>;
 
-					cal_art_11000: calibration@11000 {
-						reg = <0x11000 0xeb8>;
+					cal_art_1000: calibration@1000 {
+						reg = <0x1000 0x800>;
 					};
 
 					cal_art_15000: calibration@15000 {
-						reg = <0x15000 0xeb8>;
+						reg = <0x15000 0x1000>;
 					};
 				};
 			};
 
-			partition-kernel {
+			partition@60000 {
 				label = "kernel";
+				reg = <0x60000 0x7a0000>;
 				compatible = "denx,uimage";
 			};
 
