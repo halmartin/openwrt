@@ -195,8 +195,14 @@
 			#size-cells = <1>;
 
 			partition@0 {
-				reg = <0x00000000 0x00200000>;
-				label = "rcw-uboot";
+				reg = <0x00000000 0x00100000>;
+				label = "rcw+pbi";
+				read-only;
+			};
+
+			partition@100000 {
+				reg = <0x00100000 0x00100000>;
+				label = "u-boot";
 				read-only;
 			};
 
