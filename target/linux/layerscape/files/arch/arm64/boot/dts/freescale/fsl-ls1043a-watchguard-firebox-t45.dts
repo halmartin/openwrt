@@ -18,6 +18,7 @@
 		serial1 = &duart1;
 		serial2 = &duart2;
 		serial3 = &duart3;
+		label-mac-device = &enet2;
 		led-boot = &led_mode;
 		led-failsafe = &led_failover;
 		led-running = &led_mode;
@@ -227,6 +228,42 @@
 				reg = <0x00280000 0x00020000>;
 				label = "wg-cfg0";
 				read-only;
+
+				nvmem-layout {
+					compatible = "fixed-layout";
+					#address-cells = <1>;
+					#size-cells = <1>;
+
+					macaddr_wg_cfg0_1830: mac-address@1830 {
+						compatible = "mac-base";
+						reg = <0x1830 0x11>;
+						#nvmem-cell-cells = <1>;
+					};
+
+					macaddr_wg_cfg0_1844: mac-address@1844 {
+						compatible = "mac-base";
+						reg = <0x1844 0x11>;
+						#nvmem-cell-cells = <1>;
+					};
+
+					macaddr_wg_cfg0_1858: mac-address@1858 {
+						compatible = "mac-base";
+						reg = <0x1858 0x11>;
+						#nvmem-cell-cells = <1>;
+					};
+
+					macaddr_wg_cfg0_186c: mac-address@186c {
+						compatible = "mac-base";
+						reg = <0x186c 0x11>;
+						#nvmem-cell-cells = <1>;
+					};
+
+					macaddr_wg_cfg0_1880: mac-address@1880 {
+						compatible = "mac-base";
+						reg = <0x1880 0x11>;
+						#nvmem-cell-cells = <1>;
+					};
+				};
 			};
 
 			partition@2a0000 {
@@ -318,6 +355,36 @@
 			reg = <0x1>;
 		};
 	};
+};
+
+&enet0 {
+	/* physical port 1 / LAN */
+	nvmem-cells = <&macaddr_wg_cfg0_1844 0>;
+	nvmem-cell-names = "mac-address";
+};
+
+&enet1 {
+	/* physical port 2 */
+	nvmem-cells = <&macaddr_wg_cfg0_1858 0>;
+	nvmem-cell-names = "mac-address";
+};
+
+&enet2 {
+	/* physical port 0 / WAN / label MAC */
+	nvmem-cells = <&macaddr_wg_cfg0_1830 0>;
+	nvmem-cell-names = "mac-address";
+};
+
+&enet4 {
+	/* physical port 3 */
+	nvmem-cells = <&macaddr_wg_cfg0_186c 0>;
+	nvmem-cell-names = "mac-address";
+};
+
+&enet5 {
+	/* physical port 4 */
+	nvmem-cells = <&macaddr_wg_cfg0_1880 0>;
+	nvmem-cell-names = "mac-address";
 };
 
 &sata {
