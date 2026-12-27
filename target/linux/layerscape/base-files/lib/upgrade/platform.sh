@@ -141,10 +141,12 @@ platform_do_upgrade_wg_firebox() {
 	watchguard,firebox-t20|\
 	watchguard,firebox-t20-w)
 		# allow the user to always obtain a shell via boot B
-		fw_setenv wgBootSysB 'sleep 1'
-		fw_setenv SysARoot mmcblk0p3
-		fw_setenv wgBootSysA 'setenv bootargs root=/dev/$SysARoot rw rootdelay=2 console=$consoledev,$baudrate $othbootargs earlycon=uart8250,mmio,0x21c0500; mmc info; ext2load mmc 0:2 $loadaddr $WGKernelfile; bootm $loadaddr;'
-		dev_name=T20
+		if [ "$(fw_printenv -n wgBootSysB)" != "sleep 1" ]; then
+			fw_setenv wgBootSysB 'sleep 1'
+		fi
+		if [ $(fw_printenv -n wgBootSysA | grep -c "0:2") -ne 1 ]; then
+			fw_setenv wgBootSysA 'setenv bootargs root=/dev/$SysARoot rootfstype=squashfs rootwait console=$consoledev,$baudrate $othbootargs earlycon=uart8250,mmio,0x21c0500; mmc info; ext2load mmc 0:2 $loadaddr $WGKernelfile; bootm $loadaddr;'
+		fi
 		;;
 	esac
 	trap - EXIT HUP INT TERM

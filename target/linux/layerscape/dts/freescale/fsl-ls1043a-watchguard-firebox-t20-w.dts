@@ -39,6 +39,21 @@
 	};
 };
 
+/* The LS1023A has only the first two cores of the LS1043A. */
+/delete-node/ &cpu2;
+/delete-node/ &cpu3;
+
+&{/thermal-zones/cluster-thermal/cooling-maps/map0} {
+	cooling-device = <&cpu0 THERMAL_NO_LIMIT THERMAL_NO_LIMIT>,
+			 <&cpu1 THERMAL_NO_LIMIT THERMAL_NO_LIMIT>;
+};
+
+&{/pmu} {
+	interrupts = <GIC_SPI 106 IRQ_TYPE_LEVEL_HIGH>,
+		     <GIC_SPI 107 IRQ_TYPE_LEVEL_HIGH>;
+	interrupt-affinity = <&cpu0>, <&cpu1>;
+};
+
 &fman0 {
 	ethernet@e0000 { /* LAN1 */
 		phy-handle = <&qsgmii_phy1>;
@@ -92,10 +107,6 @@
 
 &esdhc {
 	status = "okay";
-};
-
-&sata {
-	status = "disabled";
 };
 
 &pcie2 {
