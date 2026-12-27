@@ -1,11 +1,18 @@
 do_sysinfo_layerscape_fixup() {
 	[ -e /tmp/sysinfo/board_name ] || return
 	[ -e /proc/cmdline ] || return
+	board="$(strings /tmp/sysinfo/board_name)"
+	# Only apply this to legacy layerscape targets
+	case "${board}" in
+		watchguard,firebox-t20|\
+                watchguard,firebox-t20-w)
+			return
+		;;
+	esac
 	cmdline=$(strings /proc/cmdline)
 	case "${cmdline}" in
 		*root=/dev/mmcblk*)
-			board="$(strings /tmp/sysinfo/board_name)-sdboot"
-			echo ${board} > /tmp/sysinfo/board_name
+			echo "${board}-sdboot" > /tmp/sysinfo/board_name
 		;;
 	esac
 }

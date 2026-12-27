@@ -23,6 +23,25 @@
 		serial2 = &duart2;
 		serial3 = &duart3;
 		label-mac-device = &enet2;
+
+		/*
+		 * Drop the fman ethernetN aliases inherited from fsl-ls1043a.dtsi.
+		 * The vendor u-boot runs fdt_fixup_ethernet() when booting the
+		 * kernel and writes mac-address/local-mac-address properties (taken
+		 * from the ethaddr/ethNaddr env variables, which default to
+		 * 00:0B:6B:01:01:0x) into every node referenced by those aliases.
+		 * of_get_mac_address() prefers the mac-address property over nvmem
+		 * cells, so without this the real MACs from the wg-cfg0 nvmem cells
+		 * are never used and the interfaces keep the u-boot placeholder MACs.
+		 */
+		/delete-property/ ethernet0;
+		/delete-property/ ethernet1;
+		/delete-property/ ethernet2;
+		/delete-property/ ethernet3;
+		/delete-property/ ethernet4;
+		/delete-property/ ethernet5;
+		/delete-property/ ethernet6;
+
 		led-boot = &led_mode;
 		led-failsafe = &led_status;
 		led-running = &led_mode;
@@ -233,6 +252,12 @@
 					macaddr_wg_cfg0_1880: mac-address@1880 {
 						compatible = "mac-base";
 						reg = <0x1880 0x11>;
+						#nvmem-cell-cells = <1>;
+					};
+
+					macaddr_wg_cfg0_1894: mac-address@1894 {
+						compatible = "mac-base";
+						reg = <0x1894 0x11>;
 						#nvmem-cell-cells = <1>;
 					};
 				};

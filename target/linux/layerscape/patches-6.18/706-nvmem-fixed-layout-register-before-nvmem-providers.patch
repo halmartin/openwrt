@@ -1,0 +1,111 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: hmartin
+Date: Fri, 26 Dec 2026 19:36:00 +0000
+Subject: [PATCH] nvmem: register fixed-layout driver before nvmem providers; defer FMan MAC probe on -EPROBE_DEFER
+
+nvmem layout devices are created from the nvmem provider registration
+path (nvmem_populate_layout()) and are only probed when a matching
+layout driver is already registered.
+
+On QorIQ LS1043A (WatchGuard Firebox T20-W), the nvmem provider that
+holds the MAC address cells (MTD partition wg-cfg0) is registered from
+the SPI controller probe, which runs from device_initcall. The
+fixed-layout nvmem layout driver also registers from a default
+device_initcall that is ordered later, so the layout device sits
+unbound until the driver registers (~760 ms later). The FMan MAC
+driver, probing in between, gets -EPROBE_DEFER from
+of_get_mac_address(), swallows the error and falls back to a random
+MAC address for all five ports.
+
+Fix both sides:
+
+1. Register the fixed-layout driver at subsys_initcall() level when
+   built-in (the level of the nvmem bus registration, which runs
+   earlier due to Makefile ordering). This guarantees the driver is
+   present before any nvmem provider registers, so the layout device
+   is probed synchronously as soon as the provider registers and the
+   MAC cells are available when the FMan MAC driver probes.
+
+2. In the FMan MAC driver, propagate -EPROBE_DEFER from
+   of_get_mac_address() instead of falling back to a random MAC
+   address. If the nvmem cells are not available yet for whatever
+   reason, the driver core retries the probe once they are (all
+   resources allocated before the MAC read are devm-managed and are
+   released on probe failure, so re-probing is clean).
+
+Signed-off-by: hmartin
+---
+--- a/drivers/nvmem/layouts/fixed-layout.c	2026-10-30 12:06:41.000000000 +0000
++++ b/drivers/nvmem/layouts/fixed-layout.c	2026-12-26 19:36:18.850122514 +0000
+@@ -50,7 +50,44 @@
+ 	.probe = fixed_layout_probe,
+ 	.remove = fixed_layout_remove,
+ };
+-module_nvmem_layout_driver(fixed_layout_layout);
++static int __init fixed_layout_init(void)
++{
++	return nvmem_layout_driver_register(&fixed_layout_layout);
++}
++
++static void __exit fixed_layout_exit(void)
++{
++	nvmem_layout_driver_unregister(&fixed_layout_layout);
++}
++
++#ifdef MODULE
++module_init(fixed_layout_init);
++module_exit(fixed_layout_exit);
++#else
++/*
++ * When built-in, register this driver at subsys_initcall() level rather
++ * than the default device_initcall() level used by module_init().
++ *
++ * nvmem layout devices are created from the nvmem provider registration
++ * path (nvmem_populate_layout()) and are only probed when a matching
++ * layout driver is already registered. On QorIQ LS1043A, the nvmem
++ * provider that holds the MAC address cells (an MTD partition) is
++ * registered from the SPI controller probe, which itself runs from
++ * device_initcall. The FMan MAC driver, which is also a
++ * device_initcall, probes before the fixed-layout driver would be
++ * registered at the default level and cannot find the MAC cells (the
++ * layout device is still unbound), so it falls back to a random MAC
++ * address.
++ *
++ * subsys_initcall() is the same level as the nvmem bus registration
++ * (nvmem_init()), which runs before this initcall due to Makefile
++ * ordering, and it precedes all device_initcalls, so this driver is
++ * guaranteed to be present before any nvmem provider registers. The
++ * layout device is then probed synchronously as soon as the provider
++ * registers and the cells are available to all consumers.
++ */
++subsys_initcall(fixed_layout_init);
++#endif
+ 
+ MODULE_AUTHOR("Mathieu Dubois-Briand");
+ MODULE_LICENSE("GPL");
+--- a/drivers/net/ethernet/freescale/fman/mac.c	2026-10-30 12:06:41.000000000 +0000
++++ b/drivers/net/ethernet/freescale/fman/mac.c	2026-12-26 19:36:18.852327471 +0000
+@@ -224,8 +224,22 @@
+ 
+ 	/* Get the MAC address */
+ 	err = of_get_mac_address(mac_node, mac_dev->addr);
++	if (err == -EPROBE_DEFER) {
++		/*
++		 * The MAC address comes from an nvmem cell (e.g. stored in
++		 * an MTD partition). If the nvmem provider or its layout
++		 * driver is not probed yet, defer this probe: the driver
++		 * core will retry it once the cells are available.
++		 *
++		 * Do not fall back to a random MAC address: the cells are
++		 * registered shortly after (from the fixed-layout nvmem
++		 * driver) and deferring guarantees the real MAC is used.
++		 */
++		return -EPROBE_DEFER;
++	}
+ 	if (err)
+-		dev_warn(dev, "of_get_mac_address(%pOF) failed\n", mac_node);
++		dev_warn(dev, "of_get_mac_address(%pOF) failed (%d)\n",
++			 mac_node, err);
+ 
+ 	/* Get the port handles */
+ 	nph = of_count_phandle_with_args(mac_node, "fsl,fman-ports", NULL);

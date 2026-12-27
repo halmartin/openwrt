@@ -49,7 +49,7 @@ platform_do_upgrade_traverse_slotubi() {
 	return $?
 }
 
-platform_do_upgrade_t40() {
+platform_do_upgrade_wg_firebox() {
 	local diskdev rootpart bootpart
 	local tar_file="$1"
 	local tar_opt=""
@@ -59,6 +59,19 @@ platform_do_upgrade_t40() {
 	local has_rootfs
 	local has_kernel
 	local kernel_name="${2:-kernel_T20_T40_prod.itb}"
+	local board=$(board_name)
+	local bootpart_idx=3
+	local rootpart_idx=4
+	local dev_name=T40
+
+	case "$board" in
+	watchguard,firebox-t20|\
+	watchguard,firebox-t20-w)
+		bootpart_idx=2
+		rootpart_idx=3
+		dev_name=T20
+		;;
+	esac
 
 	if [ "$(identify_magic_long "$(get_magic_long "$tar_file" cat)")" = "gzip" ]; then
 		tar_opt="z"
@@ -72,37 +85,37 @@ platform_do_upgrade_t40() {
 	tar t${tar_opt}f "$tar_file" "${board_dir}/root" 1>/dev/null 2>/dev/null && has_rootfs=1
 	tar t${tar_opt}f "$tar_file" "${board_dir}/kernel" 1>/dev/null 2>/dev/null && has_kernel=1
 	[ "$has_rootfs" = 1 ] || {
-		echo "T40 sysupgrade image is missing the rootfs payload"
+		echo "${dev_name} sysupgrade image is missing the rootfs payload"
 		return 1
 	}
 	[ "$has_kernel" = 1 ] || {
-		echo "T40 sysupgrade image is missing the FIT payload"
+		echo "${dev_name} sysupgrade image is missing the FIT payload"
 		return 1
 	}
 
-	tmpdir="/tmp/t40-sysupgrade"
+	tmpdir="/tmp/{$dev_name}-sysupgrade"
 	rm -rf "$tmpdir"
 	mkdir -p "$tmpdir" || return 1
 	trap 'rm -rf "$tmpdir"' EXIT HUP INT TERM
 
 	export_bootdevice && export_partdevice diskdev 0 && \
-		export_partdevice rootpart 4 && export_partdevice bootpart 3 || {
-		echo "Unable to determine T40 upgrade device"
+		export_partdevice rootpart $rootpart_idx && export_partdevice bootpart $bootpart_idx || {
+		echo "Unable to determine ${dev_name} upgrade device"
 		return 1
 	}
 
 	fit_img="$tmpdir/kernel.itb"
 	tar x${tar_opt}f "$tar_file" "${board_dir}/kernel" -O > "$fit_img" || return 1
 
-	export T40_ROOT_DEV="/dev/$rootpart"
+	export BOARD_ROOT_DEV="/dev/$rootpart"
 
-	echo "Writing squashfs rootfs to $T40_ROOT_DEV..."
-	export T40_ROOTFS_BLOCKS=$(($(tar x${tar_opt}f "$tar_file" "${board_dir}/root" -O | dd of="$T40_ROOT_DEV" bs=512 2>&1 | grep "records out" | cut -d' ' -f1)))
-	T40_ROOTFS_BLOCKS=$(((T40_ROOTFS_BLOCKS + 127) & ~127))
+	echo "Writing squashfs rootfs to $BOARD_ROOT_DEV..."
+	export BOARD_ROOTFS_BLOCKS=$(($(tar x${tar_opt}f "$tar_file" "${board_dir}/root" -O | dd of="$BOARD_ROOT_DEV" bs=512 2>&1 | grep "records out" | cut -d' ' -f1)))
+	BOARD_ROOTFS_BLOCKS=$(((BOARD_ROOTFS_BLOCKS + 127) & ~127))
 	sync || return 1
 	echo "Updating boot FIT in /dev/$bootpart..."
 	mount -t ext2 -o rw,noatime "/dev/$bootpart" /mnt 2>&1 || {
-		echo "Unable to mount T40 boot partition"
+		echo "Unable to mount ${dev_name} boot partition"
 		return 1
 	}
 	cp -f "$fit_img" "/mnt/$kernel_name.new" || {
@@ -118,11 +131,22 @@ platform_do_upgrade_t40() {
 		return 1
 	}
 	umount /mnt || return 1
-	if [ -z "$UPGRADE_BACKUP" ] && [ "$T40_ROOTFS_BLOCKS" ]; then
-		dd if=/dev/zero of="$T40_ROOT_DEV" bs=512 seek=$T40_ROOTFS_BLOCKS count=8 || return 1
+	if [ -z "$UPGRADE_BACKUP" ] && [ "$BOARD_ROOTFS_BLOCKS" ]; then
+		dd if=/dev/zero of="$BOARD_ROOT_DEV" bs=512 seek=$BOARD_ROOTFS_BLOCKS count=8 || return 1
 	fi
 	sync || return 1
 	rm -rf "$tmpdir"
+	# setenv
+	case "$board" in
+	watchguard,firebox-t20|\
+	watchguard,firebox-t20-w)
+		# allow the user to always obtain a shell via boot B
+		fw_setenv wgBootSysB 'sleep 1'
+		fw_setenv SysARoot mmcblk0p3
+		fw_setenv wgBootSysA 'setenv bootargs root=/dev/$SysARoot rw rootdelay=2 console=$consoledev,$baudrate $othbootargs earlycon=uart8250,mmio,0x21c0500; mmc info; ext2load mmc 0:2 $loadaddr $WGKernelfile; bootm $loadaddr;'
+		dev_name=T20
+		;;
+	esac
 	trap - EXIT HUP INT TERM
 }
 
@@ -226,10 +250,10 @@ platform_do_upgrade() {
 	watchguard,firebox-t20-w|\
 	watchguard,firebox-t40|\
 	watchguard,firebox-t40-w)
-		platform_do_upgrade_t40 "${1}"
+		platform_do_upgrade_wg_firebox "${1}"
 		;;
 	watchguard,firebox-t45)
-		platform_do_upgrade_t40 "${1}" kernel_T25_T45_prod.itb
+		platform_do_upgrade_wg_firebox "${1}" kernel_T25_T45_prod.itb
 		;;
 	fsl,ls1012a-frdm | \
 	fsl,ls1012a-rdb | \

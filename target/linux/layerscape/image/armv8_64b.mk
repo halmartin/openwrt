@@ -262,6 +262,9 @@ TARGET_DEVICES += fsl_ls1043a-rdb-sdboot
 define Device/watchguard-firebox-ls1043a
   DEVICE_VENDOR := WatchGuard
   FILESYSTEMS := squashfs
+  # Firebox device trees are built out-of-tree from dts/freescale (see
+  # WATCHGUARD_DTS_DIR in image/Makefile), not from the kernel tree.
+  DEVICE_DTS_DIR := $(WATCHGUARD_DTS_DIR)
   # WatchGuard U-Boot may otherwise pass the DTB to Linux at an unusable in-place address.
   DEVICE_DTS_LOADADDR := 0x90000000
   T40_ROOTFS_PARTSIZE := 1024
